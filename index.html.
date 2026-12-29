@@ -1,0 +1,142 @@
+
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>יומן</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1020;color:#fff;font-family:Arial,sans-serif;padding:20px}
+header{text-align:center;padding:22px 0}
+h1{font-size:30px;margin:0}
+.subtitle{color:#9daac5;margin-top:8px}
+.card{background:#17223a;border-radius:18px;padding:17px;margin:15px 0}
+.top{display:flex;justify-content:space-between;align-items:center}
+button{border:0;border-radius:10px;padding:11px;background:#30466e;color:white;font-size:16px;cursor:pointer}
+.nav{display:flex;gap:12px;align-items:center}
+#month{font-size:19px;font-weight:bold}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:18px}
+.dayname{text-align:center;color:#9daac5;font-size:12px;padding:7px 0}
+.day{background:#24334f;border-radius:10px;min-height:48px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;cursor:pointer}
+.day.empty{background:transparent;cursor:default}
+.day.success{background:#24563e}
+.day.hard{background:#735126}
+.day.today{outline:2px solid #8bb8ff}
+.day small{font-size:10px}
+.legend{display:flex;gap:15px;flex-wrap:wrap;color:#b9c5da;font-size:12px;margin-top:16px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:4px}
+#selected{color:#aebbd4;font-size:14px}
+.options{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.options button{flex:1}
+.successBtn{background:#26764d}
+.hardBtn{background:#946629}
+.mutedBtn{background:#34415a}
+</style>
+</head>
+<body>
+<header>
+<h1>יומן</h1>
+<div class="subtitle">ההתקדמות שלי, יום אחרי יום</div>
+</header>
+
+<div class="card">
+<div class="top">
+<div id="month"></div>
+<div class="nav">
+<button onclick="changeMonth(-1)">‹</button>
+<button onclick="changeMonth(1)">›</button>
+</div>
+</div>
+<div class="calendar" id="calendar"></div>
+<div class="legend">
+<span><i class="dot" style="background:#45b77a"></i>הצלחתי</span>
+<span><i class="dot" style="background:#c28b43"></i>היה קשה</span>
+<span><i class="dot" style="background:#24334f"></i>לא סומן</span>
+</div>
+</div>
+
+<div class="card">
+<h3>המעקב היומי</h3>
+<div id="selected">בחר יום בלוח השנה</div>
+<div class="options">
+<button class="successBtn" onclick="mark('success')">הצלחתי</button>
+<button class="hardBtn" onclick="mark('hard')">היה קשה</button>
+<button class="mutedBtn" onclick="mark('')">נקה סימון</button>
+</div>
+</div>
+
+<script>
+let current=new Date();
+let selected=null;
+let data=JSON.parse(localStorage.getItem('yomanDays')||'{}');
+
+function save(){
+localStorage.setItem('yomanDays',JSON.stringify(data));
+render();
+}
+
+function changeMonth(n){
+current.setMonth(current.getMonth()+n);
+selected=null;
+render();
+}
+
+function render(){
+let year=current.getFullYear();
+let month=current.getMonth();
+document.getElementById('month').textContent=
+new Intl.DateTimeFormat('he-IL',{month:'long',year:'numeric'}).format(current);
+
+let cal=document.getElementById('calendar');
+cal.innerHTML='';
+['א','ב','ג','ד','ה','ו','ש'].forEach(d=>{
+let el=document.createElement('div');
+el.className='dayname';
+el.textContent=d;
+cal.appendChild(el);
+});
+
+let first=new Date(year,month,1).getDay();
+let total=new Date(year,month+1,0).getDate();
+
+for(let i=0;i<first;i++){
+let el=document.createElement('div');
+el.className='day empty';
+cal.appendChild(el);
+}
+
+for(let d=1;d<=total;d++){
+let key=year+'-'+(month+1)+'-'+d;
+let status=data[key]||'';
+let el=document.createElement('div');
+el.className='day '+status;
+let today=new Date();
+if(d===today.getDate()&&month===today.getMonth()&&year===today.getFullYear())el.classList.add('today');
+el.innerHTML=d+(status==='success'?'<small>✓</small>':status==='hard'?'<small>●</small>':'');
+el.onclick=()=>selectDay(key,d);
+cal.appendChild(el);
+}
+}
+
+function selectDay(key,d){
+selected=key;
+document.getElementById('selected').textContent='נבחר היום: '+d+' בחודש';
+}
+
+function mark(status){
+if(!selected){
+document.getElementById('selected').textContent='קודם צריך לבחור יום בלוח השנה';
+return;
+}
+if(status)data[selected]=status;
+else delete data[selected];
+save();
+document.getElementById('selected').textContent='הסימון נשמר בהצלחה';
+}
+
+render();
+</script>
+</body>
+</html>
